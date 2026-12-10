@@ -107,9 +107,17 @@ async function finnhubFacts(tickers, token) {
  * Surgical rewrites against the page text.
  * ------------------------------------------------------------------ */
 
+/* Anything outside this range is a bad quote, not a price. It must never be
+   written: a negative or "1e+300" value would also stop the row pattern below
+   from matching, so later runs could not correct it. */
+const isPrice = n => Number.isFinite(n) && n >= 0.01 && n < 1000000;
+
 /** Replace price/prev on the POSITIONS row for one ticker. */
 function updatePrice(html, ticker, price, prev) {
-  if (!Number.isFinite(price) || !Number.isFinite(prev)) return html;
+  if (!isPrice(price) || !isPrice(prev)) {
+    problems.push(`${ticker}: ignored unusable price ${price} / previous close ${prev}`);
+    return html;
+  }
   const row = new RegExp(`(\\{t:'${ticker}',[^\\n]*?price:)([\\d.]+)(,\\s*prev:)([\\d.]+)`);
   const m = html.match(row);
   if (!m) { problems.push(`no POSITIONS row for ${ticker}`); return html; }

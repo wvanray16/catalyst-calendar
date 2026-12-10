@@ -613,7 +613,9 @@ const hideTip = () => tip.style.opacity = 0;
 function renderTiles(){
   const v = visible();
   const conf = v.filter(e => e.s === 'C').length;
-  const soon = v.filter(e => { const d = D(e.d); return d >= TODAY && (d - TODAY)/86400000 <= 14; }).length;
+  const in14 = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + 14);
+  const soonEnd = in14 < END ? in14 : END;   // the calendar stops at END
+  const soon = v.filter(e => { const d = D(e.d); return d >= TODAY && d <= soonEnd; }).length;
   const major = v.filter(e => e.tier === 1).length;
   const weeks = {};
   v.forEach(e => { const w = wkIdx(e.d); weeks[w] = (weeks[w]||0)+1; });
@@ -624,7 +626,7 @@ function renderTiles(){
   document.getElementById('tiles').innerHTML = [
     ['Catalysts in window', v.length, v.length === sorted.length ? 'all filters on' : sorted.length + ' before filtering'],
     ['Company-confirmed', conf, Math.round(conf/Math.max(1,v.length)*100) + '% of the calendar'],
-    ['Next 14 days', soon, 'through 30 Aug'],
+    ['Next 14 days', soon, 'through ' + soonEnd.toLocaleDateString('en-US',{month:'short',day:'numeric'})],
     ['Major movers', major, 'tier-1 events'],
     ['Busiest week', bc, bw < 0 ? '—' : 'week of ' + bwLbl]
   ].map(([l,val,f]) => `<div class="tile"><div class="lbl">${l}</div><div class="val">${val}</div><div class="foot">${f}</div></div>`).join('');
