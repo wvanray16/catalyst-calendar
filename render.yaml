@@ -2,9 +2,24 @@ services:
   - type: web
     name: catalyst-calendar
     runtime: static
-    buildCommand: ""
+
+    # Writes health.json, which records the commit this build came from, so the
+    # live build can be identified without opening the Render dashboard:
+    #   curl https://catalyst-calendar.onrender.com/health.json
+    # Render's Auto-Deploy is off, so a push that was never deployed otherwise
+    # looks exactly like one that was. The script is POSIX sh, does no network
+    # work and has no dependencies, because a failing buildCommand fails the
+    # whole deploy.
+    buildCommand: sh scripts/write-health.sh
+
     staticPublishPath: .
     headers:
       - path: /*
         name: Cache-Control
         value: public, max-age=300
+
+      # health.json must never be served stale, or it would report the previous
+      # build for up to five minutes after a deploy and defeat its own purpose.
+      - path: /health.json
+        name: Cache-Control
+        value: no-store
